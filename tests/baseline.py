@@ -42,8 +42,8 @@ function ms() {
     return t[0] * 1000.0 + t[1] / 1000000.0;
 }
 const method = loadfile('baseline.uc')()['luci.conntrack'].snapshot;
-for (let n = 0; n < 4; n++) {
-    writefile('flows', readfile('flows' + (n ? 1 : 0)));
+for (let n = 0; n < 6; n++) {
+    writefile('flows', readfile('flows' + (n % 2)));
     const start = ms();
     const data = method.call({args:{rows:50,hide_local:true,sort:'rate'}});
     const elapsed = ms() - start;
