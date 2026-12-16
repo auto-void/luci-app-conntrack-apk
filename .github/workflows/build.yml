@@ -1,7 +1,7 @@
 name: Build ImmortalWrt 25.12.2 APK
 on:
   push:
-    branches: [main]
+    branches: [main, perf/native-snapshot]
     paths: ['.github/workflows/build.yml', 'package/**', 'tests/**']
   workflow_dispatch:
 permissions:
@@ -20,22 +20,31 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget zstd cmake libjson-c-dev
-      - name: Test native parser and syntax
+      - name: Profile 1.0.4-r4 on 711 connections
         run: |
+          git fetch --depth=1 origin f8c528ab34affe4a6a47474f4394da63417eca4a
           git clone https://github.com/ucode-lang/ucode.git /tmp/ucode-host
           git -C /tmp/ucode-host checkout --detach "$UCODE_SHA"
           cmake -S /tmp/ucode-host -B /tmp/ucode-host/build -DFS_SUPPORT=ON -DMATH_SUPPORT=ON -DNL80211_SUPPORT=OFF -DRESOLV_SUPPORT=OFF -DRTNL_SUPPORT=OFF -DSTRUCT_SUPPORT=OFF -DUBUS_SUPPORT=OFF -DUCI_SUPPORT=OFF -DULOOP_SUPPORT=OFF -DDEBUG_SUPPORT=OFF -DLOG_SUPPORT=OFF -DZLIB_SUPPORT=OFF -DDIGEST_SUPPORT=OFF
           cmake --build /tmp/ucode-host/build -j2
+          python3 tests/baseline.py /tmp/ct-baseline /tmp/ucode-host/build | tee baseline.txt
+          cat baseline.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "summary=$(tail -n 1 baseline.txt)" >> "$GITHUB_OUTPUT"
+        id: baseline
+      - name: "${{ steps.baseline.outputs.summary }}"
+        run: |
           sed -e 's|/proc/net/nf_conntrack|tests/.conntrack-fixture|g' -e 's|/tmp/dhcp.leases|tests/.dhcp-fixture|g' package/luci-app-conntrack/root/usr/share/rpcd/ucode/luci.conntrack > tests/.rpc-fixture.uc
           /tmp/ucode-host/build/ucode -L /tmp/ucode-host/build -L "$PWD/package/luci-app-conntrack/root/usr/share/ucode" tests/conntrack.uc
           node --check package/luci-app-conntrack/htdocs/luci-static/resources/view/conntrack/status.js
       - name: Download verified SDK
+        if: github.ref == 'refs/heads/main'
         run: |
           curl --fail --location --retry 3 -o "$SDK" "https://downloads.immortalwrt.org/releases/25.12.2/targets/mediatek/filogic/$SDK"
           echo "$SDK_SHA256  $SDK" | sha256sum -c -
           mkdir sdk
           tar --zstd -xf "$SDK" --strip-components=1 -C sdk
       - name: Prepare feeds and source
+        if: github.ref == 'refs/heads/main'
         run: |
           cd sdk
           ./scripts/feeds update -a
@@ -51,11 +60,13 @@ jobs:
           grep -Eq '^CONFIG_PACKAGE_luci-app-conntrack=[my]' .config
           grep -Eq '^CONFIG_PACKAGE_luci-i18n-conntrack-zh-cn=[my]' .config
       - name: Build application and zh-cn packages
+        if: github.ref == 'refs/heads/main'
         run: |
           set -o pipefail
           cd sdk
           make -j2 package/luci-app-conntrack/compile V=s 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
       - name: Validate and collect outputs
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir dist
           for name in luci-app-conntrack luci-i18n-conntrack-zh-cn; do
@@ -69,6 +80,7 @@ jobs:
           printf 'ImmortalWrt 25.12.2\nTarget: mediatek/filogic\nNative source: %s\nSDK SHA256: %s\n' "$GITHUB_SHA" "$SDK_SHA256" > BUILDINFO.txt
           ls -lh
       - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
         with:
           name: conntrack-immortalwrt-25.12.2-apks
           path: dist/
