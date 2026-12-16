@@ -6,7 +6,7 @@ LUCI_PKGARCH:=all
 LUCI_MINIFY_JS:=0
 PKG_NAME:=luci-app-conntrack
 PKG_VERSION:=1.0.4
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 PKG_PO_VERSION:=26.350.27000
 
 include $(TOPDIR)/feeds/luci/luci.mk

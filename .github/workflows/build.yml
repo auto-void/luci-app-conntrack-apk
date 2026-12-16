@@ -13,7 +13,7 @@ jobs:
     env:
       SDK: immortalwrt-sdk-25.12.2-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
       SDK_SHA256: 03c688afec12a97ab2d28daa6469a467be18a7d123da6b278002f897de66ef62
-      UCODE_SHA: b885dd0fe1e974551fb1233ca5f3aa74d80b74d9
+      UCODE_SHA: 85922056ef7abeace3cca3ab28bc1ac2d88e31b1
     steps:
       - uses: actions/checkout@v4
       - name: Install SDK host tools
@@ -26,6 +26,7 @@ jobs:
           git -C /tmp/ucode-host checkout --detach "$UCODE_SHA"
           cmake -S /tmp/ucode-host -B /tmp/ucode-host/build -DFS_SUPPORT=ON -DMATH_SUPPORT=ON -DNL80211_SUPPORT=OFF -DRESOLV_SUPPORT=OFF -DRTNL_SUPPORT=OFF -DSTRUCT_SUPPORT=OFF -DUBUS_SUPPORT=OFF -DUCI_SUPPORT=OFF -DULOOP_SUPPORT=OFF -DDEBUG_SUPPORT=OFF -DLOG_SUPPORT=OFF -DZLIB_SUPPORT=OFF -DDIGEST_SUPPORT=OFF
           cmake --build /tmp/ucode-host/build -j2
+          sed -e 's|/proc/net/nf_conntrack|tests/.conntrack-fixture|g' -e 's|/tmp/dhcp.leases|tests/.dhcp-fixture|g' package/luci-app-conntrack/root/usr/share/rpcd/ucode/luci.conntrack > tests/.rpc-fixture.uc
           /tmp/ucode-host/build/ucode -L /tmp/ucode-host/build -L "$PWD/package/luci-app-conntrack/root/usr/share/ucode" tests/conntrack.uc
           node --check package/luci-app-conntrack/htdocs/luci-static/resources/view/conntrack/status.js
       - name: Download verified SDK
@@ -96,4 +97,4 @@ jobs:
           gh release create "immortalwrt-25.12.2-build-${GITHUB_RUN_NUMBER}" dist/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "ImmortalWrt 25.12.2 APK build ${GITHUB_RUN_NUMBER}" \
-            --notes "Native ucode RPC and LuCI JavaScript connection monitor. No kernel patch, Lua or SSE. SDK build and host parser tests verified; router runtime testing pending."
+            --notes "Native ucode RPC and LuCI JavaScript connection monitor. No kernel patch, Lua or SSE. SDK build and matching-version ucode tests verified; router runtime testing pending."

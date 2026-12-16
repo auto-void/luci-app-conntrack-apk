@@ -2,13 +2,13 @@
 
 Native LuCI JavaScript + ucode RPC connection monitor, adapted to the current ImmortalWrt release. The earlier compatibility build was inspired by and packaged [simonchen/luci-app-conntrack](https://github.com/simonchen/luci-app-conntrack); this native implementation replaces the earlier Lua/SSE code.
 
-- Current version: 1.0.4-r3 (test build).
+- Current version: 1.0.4-r4 (test build).
 - Target SDK: ImmortalWrt 25.12.2, mediatek/filogic, aarch64_cortex-a53; LuCI application architecture: all.
 - Native RPC, no Lua, SSE, additional HTTP server, kernel patch, or persistent collector.
 - The first sample shows connection counters; the next sample determines rates. Refresh options: 1/2/5/10 s.
 - Reads /proc/net/nf_conntrack and, where available, /tmp/dhcp.leases. Up to 8192 connections sampled, up to 500 directional rows returned; larger tables show a truncation warning.
 - Standard protocol and state, original/reply direction, counter delta, source/destination filters, DHCP hostnames. Reply endpoints use the reverse original tuple, with translated kernel addresses in tooltips. No experimental application identification.
-- CI validates the parser and RPC module and builds the APKs using the pinned SDK.
+- CI uses the exact ucode source version of ImmortalWrt 25.12.2 and validates the parser and RPC module and builds the APKs using the pinned SDK.
 
 ## Install on the router
 

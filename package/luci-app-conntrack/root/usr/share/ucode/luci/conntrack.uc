@@ -40,14 +40,14 @@ export function parse_line(line) {
 		reply_src: b.src, reply_dst: b.dst, reply_sport: b.sport ?? '', reply_dport: b.dport ?? '',
 		bytes1, bytes2
 	};
-}
+};
 
 export function rate(current, previous, seconds) {
 	if (current == null || previous == null || seconds <= 0 || current < previous)
 		return null;
 	return (current - previous) / seconds;
-}
+};
 
 export function local_ip(ip) {
 	return !!match(ip, /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.|0\.0\.0\.0$|::1$|::$|f[cCdD]|[fF][eE][89aAbB])/);
-}
+};
