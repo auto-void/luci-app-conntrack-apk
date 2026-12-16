@@ -19,7 +19,7 @@ Unofficial, reproducible build recipe for [simonchen/luci-app-conntrack](https:/
 ## Install (after CI produces a release)
 
 1. Download both APKs and SHA256SUMS from [Releases](https://github.com/auto-void/luci-app-conntrack-apk/releases).
-2. In the directory containing the two APKs, run `sha256sum -c SHA256SUMS`.
+2. GitHub Release replaces `~` in the translation filename with `.`. For build 1, rename `luci-i18n-conntrack-zh-cn-26.257.63807.a9d3b8d.apk` to `luci-i18n-conntrack-zh-cn-26.257.63807~a9d3b8d.apk` to match the checksum manifest (the APK contents are unchanged). In the directory containing the two APKs, run `sha256sum -c SHA256SUMS`.
 3. Check dependencies: `apk search -x luci-lua-runtime`, `apk search -x luci-compat`, `apk search -x luci-lib-jsonc`.
 4. Preview using `apk add --simulate --allow-untrusted ./luci-app-conntrack-*.apk ./luci-i18n-conntrack-zh-cn-*.apk`. Install using the same command without `--simulate` only if the preview succeeds. These are unofficial unsigned packages; checksums verify file integrity, not publisher trust.
 5. Check `ls -l /proc/net/nf_conntrack` and `sysctl net.netfilter.nf_conntrack_acct`. Byte counters are required; if accounting is disabled, enabling the existing sysctl is optional (does not require a kernel patch). New connections may be required.
@@ -29,4 +29,4 @@ Uninstall: `apk del luci-i18n-conntrack-zh-cn luci-app-conntrack`.
 
 ## Status
 
-SDK build and router runtime tests are tracked separately. No compatibility claim is made until CI completes and a real router tests the package. The source repository has no explicit license file at the inspected revision; preserve upstream attribution and check upstream permissions before further redistribution.
+[Build 1](https://github.com/auto-void/luci-app-conntrack-apk/actions/runs/49739365475) passed both build and release jobs. The [test release](https://github.com/auto-void/luci-app-conntrack-apk/releases/tag/immortalwrt-25.12.2-build-1) includes both noarch APKs. Router runtime tests remain pending; compile success does not establish runtime compatibility. The source repository has no explicit license file at the inspected revision; preserve upstream attribution and check upstream permissions before further redistribution.
