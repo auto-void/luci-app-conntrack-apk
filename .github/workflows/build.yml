@@ -39,12 +39,15 @@ jobs:
           cd sdk
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          cp -a "$GITHUB_WORKSPACE/package/luci-app-conntrack" package/
+          cp -r "$GITHUB_WORKSPACE/package/luci-app-conntrack" package/
+          touch package/luci-app-conntrack/Makefile
+          rm -rf tmp/info tmp/.packageinfo tmp/.config-package.in tmp/.packagedeps
           echo CONFIG_PACKAGE_luci-app-conntrack=m >> .config
           echo CONFIG_PACKAGE_luci-i18n-conntrack-zh-cn=m >> .config
           echo CONFIG_LUCI_LANG_zh_Hans=y >> .config
           make defconfig
-          grep -q '^CONFIG_PACKAGE_luci-app-conntrack=m' .config
+          grep -E '^(CONFIG_PACKAGE_(luci-app-conntrack|luci-i18n-conntrack-zh-cn|luci-base|rpcd-mod-ucode|ucode-mod-fs)|CONFIG_LUCI_LANG_zh_Hans)=' .config || true
+          grep -Eq '^CONFIG_PACKAGE_luci-app-conntrack=[my]' .config
           grep -Eq '^CONFIG_PACKAGE_luci-i18n-conntrack-zh-cn=[my]' .config
       - name: Build application and zh-cn packages
         run: |
