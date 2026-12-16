@@ -1,32 +1,44 @@
-# luci-app-conntrack APK for ImmortalWrt
+# ImmortalWrt 25.12.2 ConnTrack APK
 
-Unofficial, reproducible build recipe for [simonchen/luci-app-conntrack](https://github.com/simonchen/luci-app-conntrack) 1.0.4. This repository contains only the build workflow and compatibility script; the upstream source is fetched at a fixed commit.
+Native LuCI JavaScript + ucode RPC connection monitor, adapted to the current ImmortalWrt release. The earlier compatibility build was inspired by and packaged [simonchen/luci-app-conntrack](https://github.com/simonchen/luci-app-conntrack); this native implementation replaces the earlier Lua/SSE code.
 
-## Target
+- Current version: 1.0.4-r3 (test build).
+- Target SDK: ImmortalWrt 25.12.2, mediatek/filogic, aarch64_cortex-a53; LuCI application architecture: all.
+- Native RPC, no Lua, SSE, additional HTTP server, kernel patch, or persistent collector.
+- The first sample shows connection counters; the next sample determines rates. Refresh options: 1/2/5/10 s.
+- Reads /proc/net/nf_conntrack and, where available, /tmp/dhcp.leases. Up to 8192 connections sampled, up to 500 directional rows returned; larger tables show a truncation warning.
+- Standard protocol and state, original/reply direction, counter delta, source/destination filters, DHCP hostnames. Reply endpoints use the reverse original tuple, with translated kernel addresses in tooltips. No experimental application identification.
+- CI validates the parser and RPC module and builds the APKs using the pinned SDK.
 
-- ImmortalWrt 25.12.2 / mediatek/filogic / aarch64_cortex-a53
-- Official SDK, GCC 14.3.0, musl; SHA256 pinned in workflow
-- APK application plus Simplified Chinese translation (zh-cn)
+## Install on the router
 
-## Changes
+Download the application APK, Simplified Chinese language APK, and SHA256SUMS from the same test release, then upload them to the router.
 
-- Declare LuCI Lua runtime and compatibility dependencies; convert PO source directory to zh_Hans.
-- Use LuCI HTTP bridge for the normal conntrack stream, bound each connection's lifetime, validate the settings POST with LuCI CSRF token, and ship an initial UCI config.
-- No custom kmod, no kernel patch, no experimental payload telemetry.
-- Disable external GeoIP requests and remote icons/scripts in the local-only build. Basic IP/port/protocol, per-direction rate, filters, sorting and local hostnames remain.
-- Builds are published as **prereleases** pending real-device validation.
+```sh
+sha256sum -c SHA256SUMS
+apk add --simulate --allow-untrusted ./*.apk
+apk add --allow-untrusted ./*.apk
+```
 
-## Install (after CI produces a release)
+If you manually added the earlier Lua menu entry, delete only that manual file:
 
-1. Download both APKs and SHA256SUMS from [Releases](https://github.com/auto-void/luci-app-conntrack-apk/releases).
-2. GitHub Release replaces `~` in the translation filename with `.`. For build 1, rename `luci-i18n-conntrack-zh-cn-26.257.63807.a9d3b8d.apk` to `luci-i18n-conntrack-zh-cn-26.257.63807~a9d3b8d.apk` to match the checksum manifest (the APK contents are unchanged). In the directory containing the two APKs, run `sha256sum -c SHA256SUMS`.
-3. Check dependencies: `apk search -x luci-lua-runtime`, `apk search -x luci-compat`, `apk search -x luci-lib-jsonc`.
-4. Preview using `apk add --simulate --allow-untrusted ./luci-app-conntrack-*.apk ./luci-i18n-conntrack-zh-cn-*.apk`. Install using the same command without `--simulate` only if the preview succeeds. These are unofficial unsigned packages; checksums verify file integrity, not publisher trust.
-5. Check `ls -l /proc/net/nf_conntrack` and `sysctl net.netfilter.nf_conntrack_acct`. Byte counters are required; if accounting is disabled, enabling the existing sysctl is optional (does not require a kernel patch). New connections may be required.
-6. Open Network → ConnTrack in LuCI. Verify live rates with a known transfer, IPv4/IPv6, filters, and that closing the page ends collection.
+```sh
+rm -f /usr/share/luci/menu.d/luci-app-conntrack-local.json
+/etc/init.d/rpcd restart
+rm -f /tmp/luci-indexcache*
+rm -rf /tmp/luci-modulecache
+```
 
-Uninstall: `apk del luci-i18n-conntrack-zh-cn luci-app-conntrack`.
+Sign out and back into LuCI. The menu is **Status → ConnTrack (连接跟踪)**.
 
-## Status
+Runtime test:
+```sh
+ls -l /proc/net/nf_conntrack
+sysctl net.netfilter.nf_conntrack_acct
+ubus -v list luci.conntrack
+ubus call luci.conntrack snapshot '{"rows":5,"hide_local":false,"sort":"rate"}'
+sleep 1
+ubus call luci.conntrack snapshot '{"rows":5,"hide_local":false,"sort":"rate"}'
+```
 
-[Build 1](https://github.com/auto-void/luci-app-conntrack-apk/actions/runs/49739365475) passed both build and release jobs. The [test release](https://github.com/auto-void/luci-app-conntrack-apk/releases/tag/immortalwrt-25.12.2-build-1) includes both noarch APKs. Router runtime tests remain pending; compile success does not establish runtime compatibility. The source repository has no explicit license file at the inspected revision; preserve upstream attribution and check upstream permissions before further redistribution.
+Release packages are unofficial and unsigned; checksum verification checks integrity, not publisher identity. Router runtime testing of the new native build is still required. The previous compatibility version is retained in its own release for rollback.

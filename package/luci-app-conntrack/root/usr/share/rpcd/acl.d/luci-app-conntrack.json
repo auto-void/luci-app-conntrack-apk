@@ -1,0 +1,12 @@
+{
+  "luci-app-conntrack": {
+    "description": "Read connection tracking snapshots",
+    "read": {
+      "ubus": {
+        "luci.conntrack": [
+          "snapshot"
+        ]
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@ name: Build ImmortalWrt 25.12.2 APK
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/build.yml', 'scripts/**']
+    paths: ['.github/workflows/build.yml', 'package/**', 'tests/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,13 +13,21 @@ jobs:
     env:
       SDK: immortalwrt-sdk-25.12.2-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
       SDK_SHA256: 03c688afec12a97ab2d28daa6469a467be18a7d123da6b278002f897de66ef62
-      UPSTREAM_SHA: ba3e00bfd984efd7fdbf4d168b88ed9ce6dda049
+      UCODE_SHA: b885dd0fe1e974551fb1233ca5f3aa74d80b74d9
     steps:
       - uses: actions/checkout@v4
       - name: Install SDK host tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget zstd
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget zstd cmake libjson-c-dev
+      - name: Test native parser and syntax
+        run: |
+          git clone https://github.com/ucode-lang/ucode.git /tmp/ucode-host
+          git -C /tmp/ucode-host checkout --detach "$UCODE_SHA"
+          cmake -S /tmp/ucode-host -B /tmp/ucode-host/build -DFS_SUPPORT=ON -DMATH_SUPPORT=ON -DNL80211_SUPPORT=OFF -DRESOLV_SUPPORT=OFF -DRTNL_SUPPORT=OFF -DSTRUCT_SUPPORT=OFF -DUBUS_SUPPORT=OFF -DUCI_SUPPORT=OFF -DULOOP_SUPPORT=OFF -DDEBUG_SUPPORT=OFF -DLOG_SUPPORT=OFF -DZLIB_SUPPORT=OFF -DDIGEST_SUPPORT=OFF
+          cmake --build /tmp/ucode-host/build -j2
+          /tmp/ucode-host/build/ucode -L /tmp/ucode-host/build -L "$PWD/package/luci-app-conntrack/root/usr/share/ucode" tests/conntrack.uc
+          node --check package/luci-app-conntrack/htdocs/luci-static/resources/view/conntrack/status.js
       - name: Download verified SDK
         run: |
           curl --fail --location --retry 3 -o "$SDK" "https://downloads.immortalwrt.org/releases/25.12.2/targets/mediatek/filogic/$SDK"
@@ -31,9 +39,7 @@ jobs:
           cd sdk
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          git clone https://github.com/simonchen/luci-app-conntrack.git package/luci-app-conntrack
-          git -C package/luci-app-conntrack checkout --detach "$UPSTREAM_SHA"
-          python3 "$GITHUB_WORKSPACE/scripts/prepare.py" package/luci-app-conntrack
+          cp -a "$GITHUB_WORKSPACE/package/luci-app-conntrack" package/
           echo CONFIG_PACKAGE_luci-app-conntrack=m >> .config
           echo CONFIG_PACKAGE_luci-i18n-conntrack-zh-cn=m >> .config
           echo CONFIG_LUCI_LANG_zh_Hans=y >> .config
@@ -51,11 +57,12 @@ jobs:
           for name in luci-app-conntrack luci-i18n-conntrack-zh-cn; do
             mapfile -t packages < <(find sdk/bin/packages -type f -name "$name-*.apk")
             test "${#packages[@]}" -eq 1
-            cp "${packages[0]}" dist/
+            bn="$(basename "${packages[0]}")"
+            cp "${packages[0]}" "dist/${bn//~/.}"
           done
           cd dist
           sha256sum *.apk > SHA256SUMS
-          printf 'ImmortalWrt 25.12.2\nTarget: mediatek/filogic\nUpstream: %s\nSDK SHA256: %s\n' "$UPSTREAM_SHA" "$SDK_SHA256" > BUILDINFO.txt
+          printf 'ImmortalWrt 25.12.2\nTarget: mediatek/filogic\nNative source: %s\nSDK SHA256: %s\n' "$GITHUB_SHA" "$SDK_SHA256" > BUILDINFO.txt
           ls -lh
       - uses: actions/upload-artifact@v4
         with:
@@ -86,4 +93,4 @@ jobs:
           gh release create "immortalwrt-25.12.2-build-${GITHUB_RUN_NUMBER}" dist/* \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "ImmortalWrt 25.12.2 APK build ${GITHUB_RUN_NUMBER}" \
-            --notes "Unofficial build of simonchen/luci-app-conntrack 1.0.4. No kernel patch. Local connection monitoring only. SDK build verified; router runtime testing pending."
+            --notes "Native ucode RPC and LuCI JavaScript connection monitor. No kernel patch, Lua or SSE. SDK build and host parser tests verified; router runtime testing pending."

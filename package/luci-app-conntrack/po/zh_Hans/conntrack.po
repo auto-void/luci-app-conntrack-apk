@@ -1,0 +1,88 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "ConnTrack"
+msgstr "连接跟踪"
+
+msgid "Collecting connection data..."
+msgstr "正在采集连接数据…"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Transferred"
+msgstr "累计流量"
+
+msgid "Current rate"
+msgstr "实时速率"
+
+msgid "Connection tracking table is unavailable."
+msgstr "连接跟踪表不可用。"
+
+msgid "RPC request failed; check rpcd and permissions."
+msgstr "RPC 请求失败，请检查 rpcd 和权限。"
+
+msgid "Tracked connections: %d"
+msgstr "跟踪连接数：%d"
+
+msgid "Matching directions: %d"
+msgstr "匹配方向数：%d"
+
+msgid "Actual sampling interval: %s s"
+msgstr "实际采样间隔：%s 秒"
+
+msgid "First sample; rates available after the next refresh."
+msgstr "首次采样，下一次刷新后显示速率。"
+
+msgid "Some connections lack byte accounting."
+msgstr "部分连接缺少字节统计。"
+
+msgid "Connection limit reached; results are incomplete."
+msgstr "已达到采集上限，结果可能不完整。"
+
+msgid "Original"
+msgstr "原始方向"
+
+msgid "Reply"
+msgstr "回复方向"
+
+msgid "Kernel tuple"
+msgstr "内核元组"
+
+msgid "No matching connections."
+msgstr "没有匹配的连接。"
+
+msgid "IP, hostname or port"
+msgstr "IP、主机名或端口"
+
+msgid "Refresh interval"
+msgstr "刷新间隔"
+
+msgid "Maximum rows"
+msgstr "最大行数"
+
+msgid "Source"
+msgstr "源地址"
+
+msgid "Destination"
+msgstr "目的地址"
+
+msgid "Hide local-to-local connections"
+msgstr "隐藏本地互访连接"
+
+msgid "Network"
+msgstr "网络层"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "State"
+msgstr "状态"
+
+msgid "Direction"
+msgstr "方向"
+
+msgid "Live connection rates from the kernel accounting table. Reply endpoints are shown in the logical reverse direction of the original connection."
+msgstr "基于内核连接跟踪表的实时速率。回复方向按原始连接的逻辑反向端点显示。"
