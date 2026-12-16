@@ -17,7 +17,8 @@ test -s "$root/usr/share/rpcd/acl.d/luci-app-conntrack.json"
 test -s "$root/usr/lib/lua/luci/i18n/conntrack.zh-cn.lmo"
 test ! -e "$root/usr/share/rpcd/ucode/luci.conntrack"
 readelf -h "$so" | grep AArch64
-readelf --dyn-syms -W "$so" | grep -w rpc_plugin
+# SDK stripping may discard the section table. Check the exported entry point
+# through the musl dynamic loader in tests/rpc.c, just as rpcd does.
 libs="$target/usr/lib:$target/lib:$toolchain/lib"
 "$cc" -O2 -Wall -Wextra -I"$target/usr/include" -L"$target/usr/lib" -L"$target/lib" \
     -Wl,-rpath-link,"$libs" -Wl,--export-dynamic -o "$root/check" tests/rpc.c -lblobmsg_json -lubox

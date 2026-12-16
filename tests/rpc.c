@@ -49,7 +49,11 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	struct rpc_plugin *plugin = dlsym(handle, "rpc_plugin");
-	assert(plugin && !plugin->init(NULL, NULL));
+	if (!plugin) {
+		fprintf(stderr, "rpc_plugin lookup failed: %s\n", dlerror());
+		return 1;
+	}
+	assert(!plugin->init(NULL, NULL));
 	assert(object && !strcmp(object->name, "luci.conntrack"));
 	const struct ubus_method *method = object->methods;
 	assert(method && !strcmp(method->name, "snapshot"));
