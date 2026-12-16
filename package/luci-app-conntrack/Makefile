@@ -10,3 +10,5 @@ PKG_RELEASE:=3
 PKG_PO_VERSION:=26.350.27000
 
 include $(TOPDIR)/feeds/luci/luci.mk
+
+# call BuildPackage - SDK package scanner signature
